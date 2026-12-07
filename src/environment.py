@@ -61,7 +61,8 @@ class SO101BaseEnv(gymnasium.Env):
         self.ee_pos_scale = 0.01
         self.ee_rot_scale = np.pi / 150.0
         self.max_iters = 2
-        self.last_action_smoothed = None
+        # Set by reset(); step() raises if it is still None (action smoothing needs a prior reset).
+        self.last_action_smoothed: np.ndarray | None = None
         self.smoothing_alpha = 0.3
         self.delta_quat = np.zeros(4)
         self.dynamic_goal_pos = np.zeros(3)
@@ -102,7 +103,9 @@ class SO101BaseEnv(gymnasium.Env):
         self.cube_focus_idx = -1
         self.forced_cube_pos_idx = -1
 
-    def reset(self, seed=None, options=None):
+    # Base reset only re-positions physics and clears smoothing; it deliberately returns nothing.
+    # The concrete envs (SO101LiftEnv / SO101ReachEnv) return the gymnasium (obs, info) pair.
+    def reset(self, seed=None, options=None) -> tuple[np.ndarray, dict] | None:  # pyright: ignore[reportIncompatibleMethodOverride]
         super().reset(seed=seed)
         if seed is not None:
             np.random.seed(seed)
@@ -111,6 +114,8 @@ class SO101BaseEnv(gymnasium.Env):
         mujoco.mj_resetData(self.model, self.data)
 
         # Reset Action Smoothing
+        if self.action_space.shape is None:
+            raise ValueError("action_space must be a Box space with a defined shape")
         self.last_action_smoothed = np.zeros(self.action_space.shape[0])
 
         return None
@@ -178,6 +183,9 @@ class SO101BaseEnv(gymnasium.Env):
         elif self.control_mode == 1:  # Delta EE (Mink)
             # Sync Mink with current state
             self.configuration.update(self.data.qpos)
+
+            if self.last_action_smoothed is None:
+                raise RuntimeError("call reset() before step(): action smoothing is uninitialised")
 
             self.last_action_smoothed[:3] = (self.smoothing_alpha * action[:3].copy()) + \
                                             ((1.0 - self.smoothing_alpha) * self.last_action_smoothed[:3].copy())
@@ -397,7 +405,7 @@ def get_curriculum_probs(success_rate):
 
 
 class SO101LiftEnv(SO101BaseEnv):
-    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate=False, forced_cube_pos_idx=0, forced_cube_focus_idx=-1):
+    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate: bool | str = False, forced_cube_pos_idx=0, forced_cube_focus_idx=-1):
         super().__init__(render_mode, reward_type, control_mode)
         self.fb_train = fb_train
         self.evaluate = evaluate
@@ -490,35 +498,86 @@ class SO101LiftEnv(SO101BaseEnv):
             target_pos_idx: Int (The specific position we want to evaluate, e.g., 1 for Left)
         """
         # --- CONSTANTS ---
-        # Cube A Relative Z is at index 31 (29 robot + 3 pos - 1 to get Z? No, 29 + 2 = 31)
-        # 0-29: Robot
-        # 29-32: Cube A Pos (Relative) -> 31 is Z
+        # The 65-dim fb_obs always carries BOTH cubes (src/environment.py:169-172):
+        #   0-29 robot | 29-47 cube A | 47-65 cube B, and each 18-dim cube block starts with the
+        #   position relative to base_pos_world (`_get_cube_data`, :123-130), so
+        #   cube A z_rel = 29+2 = 31 and cube B z_rel = 47+2 = 49.
+        # (The 53-dim `evaluate` obs puts only the focused cube at 29-47 — that is a different layout
+        # and is never what reaches this function, which is fed the 65-dim buffer obs.)
+        IDX_CUBE_A_X_REL = 29
+        IDX_CUBE_A_Y_REL = 30
         IDX_CUBE_A_Z_REL = 31
+        IDX_CUBE_B_X_REL = 47
+        IDX_CUBE_B_Y_REL = 48
+        IDX_CUBE_B_Z_REL = 49
 
-        # --- 1. Height Reward ---
-        # We target ~0.22m (Lifted high)
-        target_height = 0.22
-        cube_a_z_rel = obs[:, IDX_CUBE_A_Z_REL]
-        dist_to_height = torch.abs(cube_a_z_rel - target_height)
+        # --- 1. Height Reward (audit C4, Phase 1) ---
+        # The per-episode goal height is start height + U[0.18, 0.23] (`_sample_target` below), i.e.
+        # cube_z_rel ~= 0.19-0.24 m depending on the episode, and the exact per-episode goal is not
+        # stored in the merged datasets. So instead of the old point target 0.22 m (which scored
+        # legitimate 0.19 m / 0.24 m goals at only 0.74 / 0.82), reward the whole reachable band at 1.0
+        # and decay exponentially outside it with the same -10 slope.
+        goal_band_lo, goal_band_hi = 0.19, 0.24
 
-        # Sharp exponential reward: 1.0 at target, ~0.3 at 0.1m away
-        height_reward = torch.exp(-10.0 * dist_to_height).unsqueeze(1)
+        # Score whichever cube was actually active for that transition. `cube_focus_idxs` is stored at
+        # t+1 by load_data and so is `obs`, so the two agree. Anything other than 1 (including the
+        # -1 that reach writes, or a lift chunk that never recorded focus) falls back to cube A, which
+        # is always populated. The previous `focus_mask = (cube_focus_idxs == 0)` threw away ~49% of
+        # every lift dataset by giving Cube B steps a reward of 0.
+        # Audit R10: `None` means "unknown" consistently. No focus recorded -> score cube A
+        # (always populated); the xy/mask terms below likewise treat a missing slot as unknown.
+        if cube_focus_idxs is None:
+            is_b = torch.zeros(obs.shape[0], dtype=torch.bool, device=obs.device)
+        else:
+            is_b = cube_focus_idxs.reshape(-1) == 1
+        active_z = torch.where(is_b, obs[:, IDX_CUBE_B_Z_REL], obs[:, IDX_CUBE_A_Z_REL])
+        active_x = torch.where(is_b, obs[:, IDX_CUBE_B_X_REL], obs[:, IDX_CUBE_A_X_REL])
+        active_y = torch.where(is_b, obs[:, IDX_CUBE_B_Y_REL], obs[:, IDX_CUBE_A_Y_REL])
+        dist_outside_band = torch.clamp(
+            torch.maximum(goal_band_lo - active_z, active_z - goal_band_hi), min=0.0
+        )
+        height_reward = torch.exp(-10.0 * dist_outside_band)
 
-        # --- 2. Focus Mask ---
-        # We strictly only want transitions where the agent was focusing on Cube A (0)
-        # If the dataset has Cube B data, we ignore it to avoid confusion.
-        focus_mask = (cube_focus_idxs == 0).float()
+        # --- 1b. XY Reward (audit C4, Phase 1) ---
+        # A lifted cube far from its slot start scored 1.0 under the old height-only reward. The goal
+        # xy equals the target cube's start xy for its slot, and slot start positions are the constants
+        # in `cube_start_positions` (world coords). The fb_obs xy is relative to the base body, whose
+        # static model position (`model.body("base").pos`, NOT the live `base_pos_world` view into
+        # MuJoCo data, which is [0,0,0] before the first mj_forward) is (-0.45, 0, 0.4), so slot 0's
+        # buffer xy is (0.20, 0.00), slot 1's (0.20, 0.15), etc.
+        # scale_xy = 0.075 m (audit range 0.05-0.10; recorded here as the one place it is chosen).
+        xy_scale = 0.075
+        if cube_pos_idxs is None:
+            row_slot = torch.full((obs.shape[0],), -1, device=obs.device, dtype=torch.long)
+        else:
+            row_slot = cube_pos_idxs.reshape(-1)
+        valid_slot = (row_slot >= 0) & (row_slot < len(self.cube_start_positions))
+        base_xy = torch.tensor(
+            self.model.body("base").pos[:2], device=obs.device, dtype=torch.float32
+        )
+        slot_starts = torch.tensor(
+            np.asarray(self.cube_start_positions, dtype=np.float32), device=obs.device
+        )[:, :2] - base_xy  # slot xy in fb_obs (base-relative) coordinates
+        clamped_slot = torch.clamp(row_slot.to(torch.long), 0, len(self.cube_start_positions) - 1)
+        slot_xy = slot_starts[clamped_slot]  # [B, 2]
+        active_xy = torch.stack([active_x, active_y], dim=1)
+        xy_dist = torch.linalg.norm(active_xy - slot_xy, dim=1)
+        # Rows with no recorded slot (-1, e.g. reach/randomised chunks) keep the height-only reward.
+        xy_reward = torch.where(
+            valid_slot, torch.exp(-xy_dist / xy_scale), torch.ones_like(height_reward)
+        )
+        height_reward = (height_reward * xy_reward).unsqueeze(1)
 
-        # --- 3. Position Mask ---
+        # --- 2. Position Mask ---
         # If we are evaluating "Lift Left", we only want to reward data collected
         # from the "Left" configuration.
-        if target_pos_idx != -1:
+        if target_pos_idx != -1 and cube_pos_idxs is not None:
             pos_mask = (cube_pos_idxs == target_pos_idx).float()
         else:
-            pos_mask = torch.ones_like(focus_mask)
+            pos_mask = torch.ones(obs.shape[0], 1, device=obs.device, dtype=torch.float32)
 
         # --- Combine ---
-        final_reward = height_reward * focus_mask * pos_mask
+        final_reward = height_reward * pos_mask
 
         return final_reward
 
@@ -532,8 +591,12 @@ class SO101LiftEnv(SO101BaseEnv):
 
         is_lifted = dist_from_table > 0.05
 
-        dist_z = abs(cube_pos[2] - self.dynamic_goal_pos[2])
-        is_goal = dist_z < 0.05
+        # Audit C5 (success v2): the goal test is the XYZ distance, not |dz| alone. The old z-only
+        # `is_goal` counted a cube at goal height but anywhere horizontally (dragged/knocked over the
+        # wrong place) as a goal success. Grep verified no in-scope caller trains with
+        # reward_type="sparse" for lift (train_rnd/eval_rnd are the stale 2-D env; tdmpc_square is
+        # out of scope and keeps its own copy), so this only changes sparse-reward scoring consistency.
+        is_goal = dist_to_goal < 0.05
 
         left_jaw_force = self.data.sensordata[self.left_sensor_id]
         right_jaw_force = self.data.sensordata[self.right_sensor_id]
@@ -588,7 +651,9 @@ class SO101LiftEnv(SO101BaseEnv):
             total_reward = reach_reward + grasp_reward + hoist_reward + precision_reward
             return total_reward
 
-    def reset(self, seed=None, options=None):
+        raise ValueError(f"Unknown reward_type {self.reward_type!r}: expected 'sparse' or 'dense'")
+
+    def reset(self, seed=None, options=None) -> tuple[np.ndarray, dict]:
         if self.timesteps > 0:
             current_z = self.data.xpos[self.target_cube_id][2]
             is_success = self.z_height_achieved and (current_z > self.base_pos_world[2] + 0.05)
@@ -727,7 +792,7 @@ class SO101LiftEnv(SO101BaseEnv):
         )
 
 class SO101ReachEnv(SO101BaseEnv):
-    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate=False, forced_cube_pos_idx=-1):
+    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate: bool | str = False, forced_cube_pos_idx=-1):
         super().__init__(render_mode, reward_type, control_mode)
         self.fb_train = fb_train
         self.evaluate = evaluate
@@ -806,6 +871,8 @@ class SO101ReachEnv(SO101BaseEnv):
             action_penalty = -0.05 * action_norm * action_norm * precise_goal_weight # max is 0.35
             return dist_reward + gripper_reward + action_penalty
 
+        raise ValueError(f"Unknown reward_type {self.reward_type!r}: expected 'sparse' or 'dense'")
+
     def _compute_fb_reward(self, obs, **kwargs):
         """
         Computes reward based on distance to the CURRENT dynamic goal.
@@ -838,7 +905,7 @@ class SO101ReachEnv(SO101BaseEnv):
 
         return reach_reward
 
-    def reset(self, seed=None, options=None):
+    def reset(self, seed=None, options=None) -> tuple[np.ndarray, dict]:
         super().reset(seed=seed)
         self.data.qpos[:6] = self._arm_start_pos
         self.data.qvel[:6] = 0.0
@@ -908,7 +975,7 @@ class SO101ReachEnv(SO101BaseEnv):
         )
 
 class SO101FBEnv(SO101BaseEnv):
-    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate=False, forced_cube_pos_idx=0):
+    def __init__(self, render_mode=None, reward_type="dense", control_mode="delta_joint_position", fb_train=False, evaluate: bool | str = False, forced_cube_pos_idx=0):
         super().__init__(render_mode, reward_type, control_mode)
         self.fb_train = fb_train
         self.evaluate = evaluate
@@ -941,7 +1008,8 @@ if __name__ == "__main__":
         obs, info = env.reset(seed=0)
         done = False
         while not done:
-            action = np.zeros(env.action_space.shape[0])
+            action_dim = (env.action_space.shape or (0,))[0]
+            action = np.zeros(action_dim)
             obs, reward, terminated, truncated, info = env.step(action)
             done = terminated or truncated
             env.render()

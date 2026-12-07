@@ -1,0 +1,172 @@
+WROTE /home/charles/Robotic-Arm-FB-CPR/temp/audit_2026-12-07/final/results/analysis.json
+{
+ "pooled_all": {
+  "n": 672,
+  "pearson": 0.1062,
+  "spearman": -0.2165
+ },
+ "pooled_lift_only": {
+  "n": 504,
+  "pearson": 0.2363,
+  "spearman": 0.3182
+ },
+ "pooled_reach_only": {
+  "n": 168,
+  "pearson": 0.2629,
+  "spearman": 0.2568
+ },
+ "pooled_fb_family": {
+  "n": 336,
+  "pearson": 0.6475,
+  "spearman": 0.0105
+ },
+ "pooled_fbcpr_family": {
+  "n": 336,
+  "pearson": -0.1196,
+  "spearman": -0.348
+ },
+ "within_cell_demeaned_all": {
+  "n": 672,
+  "pearson": 0.3776,
+  "spearman": 0.3941
+ },
+ "within_cell_demeaned_lift": {
+  "n": 504,
+  "pearson": 0.3836,
+  "spearman": 0.4295
+ },
+ "within_cell_demeaned_reach": {
+  "n": 168,
+  "pearson": 0.5174,
+  "spearman": 0.5315
+ },
+ "between_cell_means": {
+  "n": 96,
+  "pearson": -0.1939,
+  "spearman": -0.4016
+ },
+ "task_lift_center": {
+  "n": 168,
+  "pearson": 0.6455,
+  "spearman": 0.4725
+ },
+ "task_lift_far_right": {
+  "n": 168,
+  "pearson": 0.1398,
+  "spearman": 0.1896
+ },
+ "task_lift_left": {
+  "n": 168,
+  "pearson": 0.3596,
+  "spearman": 0.3142
+ },
+ "task_reach": {
+  "n": 168,
+  "pearson": 0.2629,
+  "spearman": 0.2568
+ }
+}
+bins_lift [{'bin': '-1000000000.0..50', 'n': 75, 'mean_success': 0.0, 'mean_reward': 26.5458}, {'bin': '50..100', 'n': 97, 'mean_success': 0.004, 'mean_reward': 78.2317}, {'bin': '100..200', 'n': 169, 'mean_success': 0.0053, 'mean_reward': 147.8628}, {'bin': '200..400', 'n': 55, 'mean_success': 0.1634, 'mean_reward': 293.8665}, {'bin': '400..800', 'n': 103, 'mean_success': 0.0588, 'mean_reward': 587.7951}, {'bin': '800..1000000000.0', 'n': 5, 'mean_success': 0.1511, 'mean_reward': 830.017}]
+bins_family_lift {'fb': [{'bin': '-1000000000.0..200', 'n': 204, 'mean_success': 0.006, 'mean_reward': 101.5707}, {'bin': '200..400', 'n': 41, 'mean_success': 0.1924, 'mean_reward': 286.3322}, {'bin': '400..800', 'n': 7, 'mean_success': 0.7302, 'mean_reward': 497.73}, {'bin': '800..1000000000.0', 'n': 0, 'mean_success': None, 'mean_reward': None}], 'fbcpr': [{'bin': '-1000000000.0..200', 'n': 137, 'mean_success': 0.0004, 'mean_reward': 101.0788}, {'bin': '200..400', 'n': 14, 'mean_success': 0.0786, 'mean_reward': 315.9311}, {'bin': '400..800', 'n': 96, 'mean_success': 0.0098, 'mean_reward': 594.3623}, {'bin': '800..1000000000.0', 'n': 5, 'mean_success': 0.1511, 'mean_reward': 830.017}]}
+fb_vs_cpr {
+ "all_tasks": [
+  {
+   "method": "z_reward",
+   "n_pairs": 48,
+   "mean_reward_delta_cpr_minus_fb": 181.6073,
+   "mean_success_delta": -0.0319,
+   "reward_wins_cpr": 36,
+   "success_wins_cpr": 0,
+   "success_ties": 30
+  },
+  {
+   "method": "SEARCHED",
+   "n_pairs": 48,
+   "mean_reward_delta_cpr_minus_fb": 240.5107,
+   "mean_success_delta": -0.0956,
+   "reward_wins_cpr": 43,
+   "success_wins_cpr": 12,
+   "success_ties": 13
+  }
+ ],
+ "lift_only": [
+  {
+   "method": "z_reward",
+   "n_pairs": 36,
+   "mean_reward_delta_cpr_minus_fb": 239.0846,
+   "mean_success_delta": -0.0389,
+   "reward_wins_cpr": 24,
+   "success_wins_cpr": 0,
+   "success_ties": 30
+  },
+  {
+   "method": "SEARCHED",
+   "n_pairs": 36,
+   "mean_reward_delta_cpr_minus_fb": 318.2811,
+   "mean_success_delta": -0.113,
+   "reward_wins_cpr": 31,
+   "success_wins_cpr": 9,
+   "success_ties": 13
+  }
+ ],
+ "lift_excl_far_right": [
+  {
+   "method": "z_reward",
+   "n_pairs": 24,
+   "mean_reward_delta_cpr_minus_fb": 81.917,
+   "mean_success_delta": -0.0583,
+   "reward_wins_cpr": 12,
+   "success_wins_cpr": 0,
+   "success_ties": 18
+  },
+  {
+   "method": "SEARCHED",
+   "n_pairs": 24,
+   "mean_reward_delta_cpr_minus_fb": 208.0345,
+   "mean_success_delta": -0.1431,
+   "reward_wins_cpr": 19,
+   "success_wins_cpr": 7,
+   "success_ties": 7
+  }
+ ],
+ "reach_only_FLAG_fixed_z_protocol": [
+  {
+   "method": "z_reward",
+   "n_pairs": 12,
+   "mean_reward_delta_cpr_minus_fb": 9.1755,
+   "mean_success_delta": -0.0111,
+   "reward_wins_cpr": 12,
+   "success_wins_cpr": 0,
+   "success_ties": 0
+  },
+  {
+   "method": "SEARCHED",
+   "n_pairs": 12,
+   "mean_reward_delta_cpr_minus_fb": 7.1992,
+   "mean_success_delta": -0.0435,
+   "reward_wins_cpr": 12,
+   "success_wins_cpr": 3,
+   "success_ties": 0
+  }
+ ]
+}
+far_right_deltas [511.6399999999999, 595.1996666666666]
+cost_paired [{'form': 'single', 'a_better_minus_b': 'reward', 'b': 'align', 'n': 16, 'reward_delta': 140.4923, 'success_delta': 0.0861, 'reward_wins_a': 15, 'success_wins_a': 8}, {'form': 'single', 'a_better_minus_b': 'hold', 'b': 'align', 'n': 16, 'reward_delta': 84.1875, 'success_delta': 0.1264, 'reward_wins_a': 12, 'success_wins_a': 12}, {'form': 'single', 'a_better_minus_b': 'hold', 'b': 'reward', 'n': 16, 'reward_delta': -56.3048, 'success_delta': 0.0403, 'reward_wins_a': 2, 'success_wins_a': 10}, {'form': 'seq', 'a_better_minus_b': 'reward', 'b': 'align', 'n': 16, 'reward_delta': 45.9983, 'success_delta': 0.0292, 'reward_wins_a': 11, 'success_wins_a': 4}, {'form': 'seq', 'a_better_minus_b': 'hold', 'b': 'align', 'n': 16, 'reward_delta': 31.8938, 'success_delta': 0.0403, 'reward_wins_a': 7, 'success_wins_a': 4}, {'form': 'seq', 'a_better_minus_b': 'hold', 'b': 'reward', 'n': 16, 'reward_delta': -14.1045, 'success_delta': 0.0111, 'reward_wins_a': 3, 'success_wins_a': 3}]
+seed_sd {"('seq', 'align')": 41.4572, "('seq', 'hold')": 66.6113, "('seq', 'reward')": 38.631, "('single', 'align')": 75.6915, "('single', 'hold')": 131.557, "('single', 'reward')": 85.763}
+train_fbcpr {'n_metric_lines_x1000_updates': 1600, 'M1_last': 57.146252, 'M1_line1': 56.291759, 'fb_offdiag_last': 834.029968, 'fb_offdiag_line1': 883.179993, 'orth_loss_last': -8.888638, 'orth_loss_line1': -17.295895, 'actor_loss_last': -88717.828125, 'actor_loss_line1': -66626.6875, 'disc_expert_loss_last': 0.006137, 'disc_train_loss_last': 0.006136, 'implied_expert_logit_last_approx': 5.09, 'implied_train_logit_last_approx': -5.091, 'mean_disc_reward_last': 4.399302, 'Q_discriminator_last': 227.926376, 'Q_fb_last': 191.857513, 'actor_loss_reconstructed_from_means_approx': -43921.2, 'discounted_constant_reward_check': 220.0, 'disc_losses_first1000updates': {'B': 0.019033, 'B_norm': 10.0, 'F1': -0.202992, 'M1': 56.291759, 'Q1': 171.551468, 'Q_discriminator': 171.611511, 'Q_fb': 192.442642, 'actor_loss': -66626.6875, 'critic_loss': 0.361379, 'disc_expert_loss': 0.006219, 'disc_loss': 0.013073, 'disc_train_loss': 0.006217, 'disc_wgan_gp_loss': 6.4e-05, 'fb_diag': -179.544022, 'fb_loss': 686.340149, 'fb_offdiag': 883.179993, 'mean_disc_reward': 3.349602, 'mean_next_Q': 171.783768, 'orth_loss': -17.295895, 'orth_loss_diag': -100.0, 'orth_loss_offdiag': 82.704071, 'q_loss': 0.0, 'target_M': 56.342869, 'target_Q': 171.551178, 'unc_Q': 0.298951, 'z_norm': 10.0, 'duration': 97.76077699661255, 'FPS': 40.55993211877358}}
+train_fb {'n_metric_lines_x1000_updates': 1800, 'M1_last': 54.732735, 'M1_line1': 51.832508, 'fb_offdiag_last': 1157.233276, 'fb_offdiag_line1': 1234.703369, 'orth_loss_last': -17.494534, 'orth_loss_line1': -24.076023, 'actor_loss_last': -946.109436, 'actor_loss_line1': -1032.865845}
+{'form': 'seq', 'cost': 'align', 'method': 'HYBRID', 'n': 16, 'mean_reward_delta': 11.6064, 'mean_success_delta': 0.0424, 'reward_wins': 10}
+{'form': 'seq', 'cost': 'align', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': -6.9244, 'mean_success_delta': 0.0174, 'reward_wins': 10}
+{'form': 'seq', 'cost': 'align', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': 1.0442, 'mean_success_delta': 0.0431, 'reward_wins': 10}
+{'form': 'seq', 'cost': 'hold', 'method': 'HYBRID', 'n': 16, 'mean_reward_delta': 45.7549, 'mean_success_delta': 0.084, 'reward_wins': 11}
+{'form': 'seq', 'cost': 'hold', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': 24.9182, 'mean_success_delta': 0.0451, 'reward_wins': 10}
+{'form': 'seq', 'cost': 'hold', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': 32.9379, 'mean_success_delta': 0.0833, 'reward_wins': 11}
+{'form': 'seq', 'cost': 'reward', 'method': 'HYBRID', 'n': 16, 'mean_reward_delta': 66.0703, 'mean_success_delta': 0.0736, 'reward_wins': 14}
+{'form': 'seq', 'cost': 'reward', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': 38.0087, 'mean_success_delta': 0.0681, 'reward_wins': 12}
+{'form': 'seq', 'cost': 'reward', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': 47.0424, 'mean_success_delta': 0.0722, 'reward_wins': 13}
+{'form': 'single', 'cost': 'align', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': -120.2144, 'mean_success_delta': -0.0097, 'reward_wins': 3}
+{'form': 'single', 'cost': 'align', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': -24.9522, 'mean_success_delta': -0.0035, 'reward_wins': 6}
+{'form': 'single', 'cost': 'hold', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': -91.7635, 'mean_success_delta': 0.0528, 'reward_wins': 3}
+{'form': 'single', 'cost': 'hold', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': 59.2353, 'mean_success_delta': 0.1229, 'reward_wins': 9}
+{'form': 'single', 'cost': 'reward', 'method': 'POP_MEAN', 'n': 16, 'mean_reward_delta': -33.2616, 'mean_success_delta': 0.0222, 'reward_wins': 9}
+{'form': 'single', 'cost': 'reward', 'method': 'SEARCHED', 'n': 16, 'mean_reward_delta': 115.54, 'mean_success_delta': 0.0826, 'reward_wins': 13}

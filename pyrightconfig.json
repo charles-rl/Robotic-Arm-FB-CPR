@@ -1,0 +1,24 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "stubPath": "typings",
+  "exclude": [".venv", "**/__pycache__", "tdmpc_square", "metaworld_fb",
+              "src/latent_search/vendor", "src/latent_search/reference"],
+  "executionEnvironments": [
+    {
+      "root": "src/2d_robotic_arm",
+      "extraPaths": ["."]
+    },
+    {
+      "root": "src",
+      "extraPaths": ["."]
+    },
+    {
+      "root": "temp",
+      "extraPaths": ["../src"]
+    },
+    {
+      "root": "."
+    }
+  ]
+}

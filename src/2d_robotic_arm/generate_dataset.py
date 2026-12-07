@@ -150,7 +150,7 @@ def do_episode(episode_data_):
     env.close()
     del env
 
-def do_episode_eval(task_name):
+def do_episode_eval(task_name, episode_data_=None):
     is_render = False
     env = RobotArmEnv(is_render)
     robot_arm_lengths_normalized = [1.0, 1.0, 0.5]
@@ -168,6 +168,7 @@ def do_episode_eval(task_name):
     # elif task_name == "reach_bottom":
     #     reward = -np.linalg.norm(np.array([0.0, -0.5]) - end_pos)
     # target_angles, target_pos_relative = generate_target_angles(robot_arm_lengths_normalized, info, env)
+    target_angles, target_pos_relative = generate_target_angles(robot_arm_lengths_normalized, info, env)
 
     while not done:
         error = np.linalg.norm(target_pos_relative - observation[:2])
@@ -186,7 +187,8 @@ def do_episode_eval(task_name):
 
         observation_, reward, terminated, truncated, info = env.step(action)
         done = terminated or truncated
-        episode_data_.update(observation, action, observation_, done, info)
+        if episode_data_ is not None:
+            episode_data_.update(observation, action, observation_, done, info)
 
         observation = observation_
 

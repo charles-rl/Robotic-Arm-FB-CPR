@@ -2,3 +2,30 @@
 .idea
 .git
 BREEZE
+
+# local tooling
+.pi/
+
+# training artifacts
+models/
+logs/
+outputs/
+runs/
+wandb/
+data/*.npz
+data/*.pkl
+data/*.pth
+data/*.data
+# Audit R3: artifacts actually present on disk (renders/ clips+plots, chunk dirs under data/<task>/,
+# and the vendored metamotivo/ checkout that site-packages shadows and pyright excludes)
+renders/
+data/**/*.npz
+data/**/*.pkl
+data/**/*.pth
+data/**/*.data
+metamotivo/
+
+# python
+__pycache__/
+*.pyc
+

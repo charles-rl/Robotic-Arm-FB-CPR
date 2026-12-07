@@ -1,0 +1,16 @@
+# PROVENANCE — copies of scripts from ~/crossembodiment (HEAD f53eb7785a5dbc081e35ffce47e3024faed7dd55, "Joint-angle objective weights, population recording, ablation driver and video tools", Mon Nov 23 2026).
+# Upstream was NOT modified (source repo git status clean). Each local copy is byte-identical to upstream except a 3-line
+# analyzer preamble (two pragma comments + one blank line) added so the repo-wide pyright/ruff gate does not fire on vendored
+# humanoid code. Verify with:  diff <(tail -n +4 <local>) <upstream>   -> identical for all ten files.
+#
+# <upstream sha256>  <local sha256>  <local path>
+c6d071d34c8bb76bd346f18d98531676ea731c2c9b2fea0c46bc9afffa613f95  52de1672e7c8c0405ec3bf7a20086bd127e4e557403d285e0732acd722feeaf7  vendor/crossembodiment/geometry.py
+73ead02a864d65dbd96c4b835494af5dc1018af620f4d764ca2d68018731c269  d10cbc081cbed20fbb08616c2a12b74fcd49a9c5f751352c66780e0eeb5c865c  vendor/crossembodiment/optim.py
+726ffa2742127e2e64f868a664b632a23d3e4ae461dd7ea817bf600406a2f995  6179a938d56af1a69a51ee200c79ad095bbd5e773e972ce294d6585853c02f3b  vendor/crossembodiment/search.py
+8bbf162604d658785347822c8cbc984049646acb43cee75cbb83b59e5e4348f3  4baa9bec032a2cc054b24a7f891e2278c47e25274b09815597ff19b9a0da5089  vendor/crossembodiment/records.py
+5bd4651b67531e6591e7c246f3418801ce30e346e36280cd9abfa1838700e592  bc24e1265f53ca225ebf13a84427ebd16e564b3c9fc01500f6ba85612b226b64  vendor/crossembodiment/costs.py
+dd28443ff189e5c87cc58e11198683ab21821fbf381fd7a445e0cd78dff2f5da  85f47d932becd989fa061bde281ae12f84c3d8b82f8270fe766f2da279304205  vendor/crossembodiment/rollout.py
+55eb8959dbc7fab59b2bf97504c82857b59cde3ff4c4b0ea9f80b352c5cc47a1  2b82cfb392f47635f369393d385e4309472b2e0eda75fab8d42aa3362496cc56  vendor/model/bfm_align.py
+495ea053feb0dd7d1c485a85fcfff410d4768695f55e1a38669d3172e460e3a7  9b31c8b68f8da339d6d60fedca3d1815c1acc8964e2d5fa8e0a53d600d3c5a29  reference/single_z_search.py
+4882fb9faa9b0733d1695a8532aac667d6c91139d30c8bd5498a36af819cac17  49cb83ac4ebbed2b60b0ca5833928dfbba2b0f03e2ff23d6bb3e29c79e662d69  reference/lso_search.py
+d2e64cbd4062b76c0e1f071636a3a8a054c5ce643626a20d653a0f6f9b23cd25  aa452f7f205ca789dd422eeb5b3734b1e8424404274c2720f14cd78b08173a36  reference/infer_z_from_qpos.py

@@ -4,6 +4,7 @@
 # LICENSE file in the root directory of this source tree
 
 from __future__ import annotations
+from typing import cast
 import torch
 
 EVAL = True
@@ -25,7 +26,6 @@ import random
 from pathlib import Path
 import wandb
 import json
-from typing import List
 import tyro
 from generate_dataset import Dataset
 from environment import RobotArmEnv
@@ -128,7 +128,9 @@ class TrainConfig:
     num_eval_episodes: int = 5
     num_inference_samples: int = 50_000  # for z sampling
     eval_every_steps: int = 10_000
-    eval_tasks: List[str] | None = None
+    eval_tasks: list[str] = dataclasses.field(
+        default_factory=lambda: ["reach_center", "reach_top", "reach_right_top", "reach_left_top", "reach_bottom"]
+    )
 
     # misc
     compile: bool = False
@@ -141,9 +143,6 @@ class TrainConfig:
     wandb_gname: str | None = "fb-cpr-robot-arm"
     wandb_pname: str | None = "fb-cpr-robot-arm"
     wandb_name_prefix: str | None = None
-
-    def __post_init__(self):
-        self.eval_tasks = ["reach_center", "reach_top", "reach_right_top", "reach_left_top", "reach_bottom"]
 
 
 class Workspace:
@@ -173,7 +172,7 @@ class Workspace:
             # fmt: off
             wandb_config = dataclasses.asdict(self.cfg)
             wandb.init(entity=self.cfg.wandb_ename, project=self.cfg.wandb_pname,
-                group=self.cfg.agent.name if self.cfg.wandb_gname is None else self.cfg.wandb_gname, name=wandb_name,  # mode="disabled",
+                group=type(self.agent).__name__ if self.cfg.wandb_gname is None else self.cfg.wandb_gname, name=wandb_name,  # mode="disabled",
                 config=wandb_config)  # type: ignore
             # fmt: on
 
@@ -286,8 +285,7 @@ class Workspace:
                     {f"{task}/{k}": v for k, v in m_dict.items()},
                     step=t,
                 )
-            m_dict["task"] = task
-            print(m_dict)
+            print(f"{task}: {m_dict}")
         all_tasks_avg_reward = np.mean(all_tasks_total_reward)
         if all_tasks_avg_reward > self.best_avg_reward:
             self.best_avg_reward = all_tasks_avg_reward
@@ -300,7 +298,10 @@ class Workspace:
 
         # 2. Extract Normalized Obs
         # Shape: [batch_size, obs_dim]
-        next_obs = batch["next"]["observation"]
+        # FB buffers nest the "next" transitions; metamotivo annotates DictBuffer.sample() as
+        # Dict[str, Tensor], so cast once for the nested lookups below.
+        next_batch = cast(dict, batch["next"])
+        next_obs = next_batch["observation"]
 
         # Stack them back for distance calc
         # Now these are in the same units as your targets (e.g., 1.5, 1.8)
@@ -320,6 +321,11 @@ class Workspace:
             target = torch.tensor([-1.5, 1.8], device=self.agent.device)
         elif task_name == "reach_bottom":
             target = torch.tensor([0.0, -0.5], device=self.agent.device)
+        else:
+            raise ValueError(
+                f"Unknown task {task_name!r}: expected one of reach_center, reach_top, reach_right_top, "
+                "reach_left_top, reach_bottom"
+            )
 
         # 5. Calculate Reward
         dist = torch.norm(gripper_pos_world - target, dim=1, keepdim=True)
@@ -328,7 +334,7 @@ class Workspace:
         # 6. Infer z
         # The network expects NORMALIZED obs, so we pass the original batch
         z = self.agent._model.reward_inference(
-            next_obs=batch["next"]["observation"],
+            next_obs=next_batch["observation"],
             reward=rewards.float()
         )
         return z

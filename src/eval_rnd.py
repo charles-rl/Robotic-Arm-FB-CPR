@@ -1,15 +1,20 @@
 import argparse
 import os
 import pickle
+import sys
 import numpy as np
 import torch
 import gymnasium as gym
 import imageio
 
 # Import the Agent and Env from your training script
-# Assumes train_ppo_rnd.py and so101_env.py are in the same folder
 from train_rnd import Agent, RunningMeanStd
-from environment import RobotArmEnv
+
+# RobotArmEnv lives in src/2d_robotic_arm/, which is not on sys.path when this script is run from
+# src/. train_rnd does the same insert as a side effect of the import above, but do it here too so
+# this file resolves on its own. (This repo has two modules named environment.py.)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "2d_robotic_arm"))
+from environment import RobotArmEnv  # pyright: ignore  # noqa: E402
 
 
 class SingleEnvWrapper:

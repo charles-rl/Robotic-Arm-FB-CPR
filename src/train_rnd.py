@@ -1,6 +1,7 @@
 # Based on CleanRL PPO+RND: https://docs.cleanrl.dev/rl-algorithms/ppo-rnd/
 import os
 import random
+import sys
 import time
 from dataclasses import dataclass
 import numpy as np
@@ -14,8 +15,11 @@ from torch.distributions.normal import Normal
 from torch.utils.tensorboard import SummaryWriter
 import pickle
 
-# Import your environment
-from environment import RobotArmEnv
+# Import your environment — RobotArmEnv lives in src/2d_robotic_arm/, which is not on sys.path
+# when this script is run from src/, so put that directory on the path first. (This repo has two
+# modules named environment.py; sys.path decides which one loads.)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "2d_robotic_arm"))
+from environment import RobotArmEnv  # pyright: ignore  # noqa: E402
 
 DEBUG = False
 
@@ -27,7 +31,7 @@ class Args:
     cuda: bool = True
     track: bool = True  # Enable WandB by default
     wandb_project_name: str = "so101-reach-fb"
-    wandb_entity: str = None
+    wandb_entity: str | None = None
     capture_video: bool = False
 
     # Algorithm specific arguments
@@ -47,7 +51,7 @@ class Args:
     ent_coef: float = 0.0  # Entropy is handled by std dev in continuous PPO
     vf_coef: float = 0.5
     max_grad_norm: float = 0.5
-    target_kl: float = None
+    target_kl: float | None = None
 
     # RND arguments
     update_proportion: float = 0.25
@@ -260,11 +264,15 @@ if __name__ == "__main__":
     discounted_reward = RewardForwardFilter(args.int_gamma)
 
     # Storage
-    obs = torch.zeros((args.num_steps, args.num_envs) + envs.single_observation_space.shape).to(device)
-    actions = torch.zeros((args.num_steps, args.num_envs) + envs.single_action_space.shape).to(device)
+    obs_shape = envs.single_observation_space.shape
+    action_shape = envs.single_action_space.shape
+    if obs_shape is None or action_shape is None:
+        raise ValueError("RND training expects Box spaces with a defined shape")
+    obs = torch.zeros((args.num_steps, args.num_envs) + obs_shape).to(device)
+    actions = torch.zeros((args.num_steps, args.num_envs) + action_shape).to(device)
     logprobs = torch.zeros((args.num_steps, args.num_envs)).to(device)
     rewards = torch.zeros((args.num_steps, args.num_envs)).to(device)
-    curiosity_rewards = torch.zeros((args.num_steps, args.num_envs)).to(device)
+    curiosity_rewards: torch.Tensor = torch.zeros((args.num_steps, args.num_envs)).to(device)
     dones = torch.zeros((args.num_steps, args.num_envs)).to(device)
     ext_values = torch.zeros((args.num_steps, args.num_envs)).to(device)
     int_values = torch.zeros((args.num_steps, args.num_envs)).to(device)
@@ -350,7 +358,8 @@ if __name__ == "__main__":
         reward_rms.update_from_moments(mean, std ** 2, count)
 
         # Divide by std dev to keep scale consistent
-        curiosity_rewards /= np.sqrt(reward_rms.var + 1e-8)
+        int_scale = torch.sqrt(torch.tensor(reward_rms.var + 1e-8, device=device))
+        curiosity_rewards = curiosity_rewards / int_scale
 
         # Bootstrap and GAE
         with torch.no_grad():
@@ -390,7 +399,7 @@ if __name__ == "__main__":
         # Flatten Batches
         b_obs = obs.reshape((-1, obs_dim))
         b_logprobs = logprobs.reshape(-1)
-        b_actions = actions.reshape((-1, envs.single_action_space.shape[0]))
+        b_actions = actions.reshape((-1, action_shape[0]))
         b_ext_advantages = ext_advantages.reshape(-1)
         b_int_advantages = int_advantages.reshape(-1)
         b_ext_returns = ext_returns.reshape(-1)
@@ -407,6 +416,8 @@ if __name__ == "__main__":
         rnd_next_obs_batch = ((b_obs - torch.from_numpy(obs_rms.mean).to(device).float()) / torch.sqrt(
             torch.from_numpy(obs_rms.var).to(device).float() + 1e-8)).clip(-5, 5).float()
 
+        # Zero minibatch iterations would otherwise leave these undefined for the logging below.
+        approx_kl = pg_loss = v_loss = entropy_loss = forward_loss = torch.zeros((), device=device)
         for epoch in range(args.update_epochs):
             np.random.shuffle(b_inds)
             for start in range(0, args.batch_size, args.minibatch_size):

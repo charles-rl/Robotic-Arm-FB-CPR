@@ -156,9 +156,12 @@ class DataCollectorCallback(BaseCallback):
         filename = os.path.join(self.save_dir, f"{self.task_name}_chunk_{self.chunk_id}.npz")
 
         # Convert list to numpy arrays
-        data_to_save = {k: np.array(v) for k, v in self.buffer.items()}
+        data_to_save: dict[str, np.ndarray] = {k: np.array(v) for k, v in self.buffer.items()}
 
-        np.savez_compressed(filename, **data_to_save)
+        # numpy's stubs declare savez_compressed(file, *arrays, allow_pickle=...), so unpacking a
+        # dict of named arrays looks like a mismatch. At runtime numpy stores them under exactly these
+        # keys, which is what src/fb_train.py:load_data() reads back.
+        np.savez_compressed(filename, **data_to_save)  # pyright: ignore[reportArgumentType]
 
         if self.verbose > 0:
             print(f"💾 Saved data chunk {self.chunk_id} to {filename} ({len(self.buffer['observation'])} steps)")
@@ -315,7 +318,7 @@ def train_agent():
         )
     else:
         print("✨ Initializing New Model")
-        policy_kwargs = dict(net_arch=[512, 512])
+        policy_kwargs: dict = {"net_arch": [512, 512]}
 
         # Algo Specific Configs
         if CONFIG["ALGO"] == "TQC":
@@ -407,7 +410,7 @@ def train_agent():
     env.close()
 
 
-def evaluate(episodes=3, evaluate_type=True, only_visualize=False):
+def evaluate(episodes=3, evaluate_type: bool | str = True, only_visualize=False):
     print(f"\n--- 4. Evaluating Agent: {CONFIG['TASK']} ({CONFIG['ALGO']}) - Mode: {evaluate_type} ---")
 
     EnvClass = make_env_class(CONFIG["TASK"])
@@ -450,7 +453,7 @@ def evaluate(episodes=3, evaluate_type=True, only_visualize=False):
 
         total_reward = 0
         for _ in range(max_steps + 10):
-            action, _ = model.predict(obs, deterministic=True)
+            action, _ = model.predict(np.asarray(obs), deterministic=True)
             obs, rewards, dones, info = env.step(action)
             total_reward += rewards[0]
 
